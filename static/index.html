@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indian Stock Market Predictor | NSE &amp; BSE</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">NSE &amp; BSE Localhost Analytics</div>
+        <h1>Indian Stock Market Predictor</h1>
+        <p class="subtitle">
+          Lightweight baseline forecasting using <strong>Linear Regression</strong> &amp; <strong>Moving Averages</strong>
+        </p>
+      </div>
+      <div class="status-pill-group">
+        <span id="dataSourceBadge" class="badge badge-neutral">Loading...</span>
+        <a href="/docs" class="api-link" target="_blank" rel="noopener">API Docs ↗</a>
+      </div>
+    </header>
+
+    <section class="controls-card">
+      <form id="predictForm" class="controls-grid">
+        <div class="control-group">
+          <label for="presetSelect">Popular Indian Stocks</label>
+          <select id="presetSelect"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="symbolInput">Custom NSE / BSE Symbol</label>
+          <input
+            id="symbolInput"
+            type="text"
+            placeholder="e.g. RELIANCE.NS, TCS.NS, TATAMOTORS.NS"
+            value="RELIANCE.NS"
+            required
+          />
+        </div>
+
+        <div class="control-group">
+          <label for="periodSelect">History Window</label>
+          <select id="periodSelect">
+            <option value="3mo">3 Months</option>
+            <option value="6mo" selected>6 Months</option>
+            <option value="1y">1 Year</option>
+            <option value="2y">2 Years</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="horizonInput">Forecast Horizon: <span id="horizonValue">14</span> days</label>
+          <input id="horizonInput" type="range" min="5" max="30" value="14" />
+        </div>
+
+        <div class="control-group">
+          <label for="maWindowSelect">MA Forecast Window</label>
+          <select id="maWindowSelect">
+            <option value="5">5-Day SMA</option>
+            <option value="10" selected>10-Day SMA</option>
+            <option value="20">20-Day SMA</option>
+          </select>
+        </div>
+
+        <div class="control-actions">
+          <label class="checkbox-label">
+            <input id="sampleToggle" type="checkbox" />
+            <span>Offline Sample Mode</span>
+          </label>
+          <button id="predictBtn" type="submit" class="btn-primary">Run Prediction</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="alertBanner" class="alert-banner hidden"></div>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Latest Close (<span id="latestDateLabel">--</span>)</span>
+        <strong id="latestCloseValue" class="kpi-value">--</strong>
+        <span id="stockIdentityLabel" class="kpi-sub">--</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Linear Regression Target</span>
+        <strong id="lrTargetValue" class="kpi-value">--</strong>
+        <span id="lrChangeLabel" class="kpi-sub">--</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Moving Average Target</span>
+        <strong id="maTargetValue" class="kpi-value">--</strong>
+        <span id="maChangeLabel" class="kpi-sub">--</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Technical Trend Signal</span>
+        <strong id="trendSignalValue" class="kpi-value">--</strong>
+        <span id="slopeLabel" class="kpi-sub">--</span>
+      </article>
+    </section>
+
+    <section class="chart-card">
+      <div class="card-header">
+        <div>
+          <h2 id="chartTitle">Price History &amp; Forecast</h2>
+          <p class="card-subtitle">Historical Close, 20-Day &amp; 50-Day SMAs, and future trading day projections (INR)</p>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="stockChart"></canvas>
+        <div id="chartFallback" class="chart-fallback hidden"></div>
+      </div>
+    </section>
+
+    <section class="details-grid">
+      <article class="panel-card">
+        <div class="card-header">
+          <div>
+            <h2>Backtest Model Comparison</h2>
+            <p class="card-subtitle">Evaluated on chronological hold-out (<span id="testSizeLabel">--</span> trading days)</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>MAE (₹)</th>
+                <th>RMSE (₹)</th>
+                <th>MAPE (%)</th>
+                <th>R²</th>
+              </tr>
+            </thead>
+            <tbody id="metricsBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <div class="card-header">
+          <div>
+            <h2>Day-by-Day Forecast</h2>
+            <p class="card-subtitle">Projected closing prices for upcoming NSE/BSE sessions</p>
+          </div>
+        </div>
+        <div class="table-scroll forecast-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Linear Reg (₹)</th>
+                <th>Moving Avg (₹)</th>
+                <th>Spread (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="forecastBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer-note">
+      Built for educational &amp; analytical exploration on <code>localhost</code>. Stock market predictions are statistical baselines and not financial advice.
+    </footer>
+  </div>
+</body>
+</html>
